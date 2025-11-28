@@ -1,0 +1,93 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <title>Chat 1-1 Miễn Phí</title>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-database-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.6.1/firebase-auth-compat.js"></script>
+  <style>
+    body { font-family: Arial; background:#f1f1f1; padding:20px; }
+    #login, #chat { max-width:400px; margin:auto; background:white; padding:20px; border-radius:10px; }
+    #chat { display:none; }
+    #messages { height:300px; overflow-y:scroll; border:1px solid #ccc; padding:10px; }
+    .msg { padding:5px; margin:5px 0; background:#e3e3e3; border-radius:5px; }
+  </style>
+</head>
+<body>
+
+<div id="login">
+  <h2>Đăng nhập / Đăng ký</h2>
+  <input id="email" placeholder="Email" style="width:100%;padding:10px;margin:5px 0;">
+  <input id="password" type="password" placeholder="Mật khẩu" style="width:100%;padding:10px;margin:5px 0;">
+  <button onclick="login()" style="padding:10px;width:100%;">Vào chat</button>
+  <button onclick="signup()" style="padding:10px;width:100%;margin-top:5px;background:#2ecc71;color:white;">Tạo tài khoản</button>
+</div>
+
+<div id="chat">
+  <h2>Chat 1-1</h2>
+  <div id="messages"></div>
+  <input id="text" placeholder="Nhập tin..." style="width:70%;padding:10px;">
+  <button onclick="sendMsg()" style="padding:10px;">Gửi</button>
+</div>
+
+<script>
+  // Firebase config (bạn cần thay bằng config Firebase thật của bạn)
+  const firebaseConfig = {
+    apiKey: "demo",
+    authDomain: "demo.firebaseapp.com",
+    databaseURL: "https://demo.firebaseio.com",
+    projectId: "demo",
+    storageBucket: "demo.appspot.com",
+    messagingSenderId: "123",
+    appId: "demo"
+  };
+
+  firebase.initializeApp(firebaseConfig);
+  const db = firebase.database();
+  let userEmail = "";
+
+  function login() {
+    const email = document.getElementById("email").value;
+    const pass = document.getElementById("password").value;
+    firebase.auth().signInWithEmailAndPassword(email, pass)
+      .then(()=>{
+        userEmail = email;
+        document.getElementById("login").style.display="none";
+        document.getElementById("chat").style.display="block";
+        loadMessages();
+      })
+      .catch(()=> alert("Sai tài khoản hoặc mật khẩu!"));
+  }
+
+  function signup() {
+    const email = document.getElementById("email").value;
+    const pass = document.getElementById("password").value;
+    firebase.auth().createUserWithEmailAndPassword(email, pass)
+      .then(()=> alert("Tạo tài khoản thành công, giờ hãy đăng nhập."))
+      .catch(()=> alert("Email đã tồn tại hoặc không hợp lệ."));
+  }
+
+  function sendMsg() {
+    const text = document.getElementById("text").value;
+    if (!text) return;
+    db.ref("chat").push({ from: userEmail, msg: text });
+    document.getElementById("text").value = "";
+  }
+
+  function loadMessages() {
+    db.ref("chat").on("child_added", snap => {
+      const data = snap.val();
+      const box = document.getElementById("messages");
+      const div = document.createElement("div");
+      div.className = "msg";
+      div.textContent = data.from + ": " + data.msg;
+      box.appendChild(div);
+      box.scrollTop = box.scrollHeight;
+    });
+  }
+</script>
+
+</body>
+</html>
